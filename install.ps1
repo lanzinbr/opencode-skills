@@ -40,6 +40,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$script:OldProgressPreference = $ProgressPreference
+$ProgressPreference = 'SilentlyContinue'
 
 # Quando executado via "irm ... | iex" ou scriptblock, $PSCommandPath vem vazio.
 $script:IsFileInvocation = -not [string]::IsNullOrEmpty($PSCommandPath)
@@ -85,50 +87,44 @@ function Get-AgentDest {
 function Save-Zip {
     param([string]$Url, [string]$Path)
 
-    $oldProgress = $ProgressPreference
-    $ProgressPreference = 'SilentlyContinue'
     try {
-        try {
-            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        } catch { }
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    } catch { }
 
-        $lastError = $null
-        try {
-            if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
-            Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing -TimeoutSec 300 -Headers @{ 'User-Agent' = 'opencode-skills-installer' }
-            if ((Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path).Length -gt 0)) { return }
-            $lastError = 'arquivo baixado vazio'
-        } catch {
-            $lastError = $_.Exception.Message
-        }
-
-        $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
-        if (-not $curl) {
-            $curl = Get-Command curl -CommandType Application -ErrorAction SilentlyContinue
-        }
-        if ($curl) {
-            if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
-            & $curl.Source -fsSL --retry 3 --connect-timeout 20 -o $Path $Url
-            if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path).Length -gt 0)) { return }
-            $lastError = "curl retornou exit $LASTEXITCODE"
-        }
-
-        try {
-            if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
-            $wc = New-Object Net.WebClient
-            $wc.Headers.Add('User-Agent', 'opencode-skills-installer')
-            $wc.DownloadFile($Url, $Path)
-            if ((Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path).Length -gt 0)) { return }
-            $lastError = 'arquivo baixado vazio'
-        } catch {
-            if (-not $lastError) { $lastError = $_.Exception.Message }
-        }
-
-        if (-not $lastError) { $lastError = 'falha desconhecida' }
-        throw "Nao foi possivel baixar o zip em $Url ($lastError)"
-    } finally {
-        $ProgressPreference = $oldProgress
+    $lastError = $null
+    try {
+        if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
+        Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing -TimeoutSec 300 -Headers @{ 'User-Agent' = 'opencode-skills-installer' }
+        if ((Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path).Length -gt 0)) { return }
+        $lastError = 'arquivo baixado vazio'
+    } catch {
+        $lastError = $_.Exception.Message
     }
+
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if (-not $curl) {
+        $curl = Get-Command curl -CommandType Application -ErrorAction SilentlyContinue
+    }
+    if ($curl) {
+        if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
+        & $curl.Source -fsSL --retry 3 --connect-timeout 20 -o $Path $Url
+        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path).Length -gt 0)) { return }
+        $lastError = "curl retornou exit $LASTEXITCODE"
+    }
+
+    try {
+        if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
+        $wc = New-Object Net.WebClient
+        $wc.Headers.Add('User-Agent', 'opencode-skills-installer')
+        $wc.DownloadFile($Url, $Path)
+        if ((Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path).Length -gt 0)) { return }
+        $lastError = 'arquivo baixado vazio'
+    } catch {
+        if (-not $lastError) { $lastError = $_.Exception.Message }
+    }
+
+    if (-not $lastError) { $lastError = 'falha desconhecida' }
+    throw "Nao foi possivel baixar o zip em $Url ($lastError)"
 }
 
 function Expand-ZipFile {
@@ -136,6 +132,20 @@ function Expand-ZipFile {
 
     $lastError = $null
 
+    # 1) .NET ZipFile (mais rapido no Windows PowerShell 5.1)
+    try {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+        if (Test-Path -LiteralPath $Destination) {
+            Remove-Item -LiteralPath $Destination -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $Destination) | Out-Null
+        if (Test-Path -LiteralPath (Join-Path $Destination 'skills')) { return }
+        $lastError = 'zip extraido mas sem a pasta skills/'
+    } catch {
+        $lastError = $_.Exception.Message
+    }
+
+    # 2) Expand-Archive (PowerShell)
     $expand = Get-Command Expand-Archive -ErrorAction SilentlyContinue
     if ($expand) {
         try {
@@ -147,6 +157,7 @@ function Expand-ZipFile {
         }
     }
 
+    # 3) tar.exe / tar (bsdtar tambem le zip)
     $tar = Get-Command tar.exe -ErrorAction SilentlyContinue
     if (-not $tar) {
         $tar = Get-Command tar -CommandType Application -ErrorAction SilentlyContinue
@@ -162,18 +173,6 @@ function Expand-ZipFile {
         } catch {
             $lastError = $_.Exception.Message
         }
-    }
-
-    try {
-        Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
-        if (Test-Path -LiteralPath $Destination) {
-            Remove-Item -LiteralPath $Destination -Recurse -Force -ErrorAction SilentlyContinue
-        }
-        [System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $Destination) | Out-Null
-        if (Test-Path -LiteralPath (Join-Path $Destination 'skills')) { return }
-        $lastError = 'zip extraido mas sem a pasta skills/'
-    } catch {
-        if (-not $lastError) { $lastError = $_.Exception.Message }
     }
 
     if (-not $lastError) { $lastError = 'falha desconhecida' }
@@ -263,6 +262,7 @@ try {
     if ($tmpDir -and (Test-Path -LiteralPath $tmpDir)) {
         Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
     }
+    $ProgressPreference = $script:OldProgressPreference
 }
 
 if ($script:IsFileInvocation) {
