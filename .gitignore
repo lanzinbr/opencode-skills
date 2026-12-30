@@ -1,0 +1,5 @@
+# Artefatos locais / builds
+*.zip
+*.log
+.DS_Store
+Thumbs.db
