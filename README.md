@@ -120,8 +120,8 @@ Comportamento nos dois instaladores:
 - Com `Force`, a pasta de cada skill do pacote é removida e copiada de novo (arquivos antigos não sobram).
 - O resumo mostra: skills no pacote, novas, atualizadas e ignoradas.
 - Código de saída `0` só quando tudo deu certo; erro de download, extração ou cópia retorna código diferente de zero.
-- O PowerShell usa `Invoke-WebRequest`, depois `curl.exe` e depois `WebClient` como fallback de download, e `Expand-Archive`, `tar.exe` e `.NET ZipFile` como fallback de extração.
-- O bash usa `curl` e depois `wget` para baixar; `unzip`, `tar`, `tar.exe` e `python3 -m zipfile` para extrair.
+- O PowerShell baixa com `Invoke-WebRequest` (fallback `curl.exe` e `WebClient`) e extrai com `.NET ZipFile` (fallback `Expand-Archive` e `tar.exe`).
+- O bash baixa com `curl` (fallback `wget`) e extrai com `unzip`, `tar`/`tar.exe` ou `python3 -m zipfile` (fallback `python`).
 
 ## Estrutura do repositório
 
