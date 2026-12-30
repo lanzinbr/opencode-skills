@@ -72,14 +72,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubus
 No Linux/macOS (bash), rode:
 curl -fsSL https://raw.githubusercontent.com/lanzinbr/opencode-skills/main/install.sh | bash
 
-O padrão instala em ~/.config/opencode/skills (OpenCode). Para outro agente, use -Agent (PowerShell) ou --agent (bash) com opencode, claude, copilot, codex ou agents. Se preferir, baixe o zip https://github.com/lanzinbr/opencode-skills/releases/latest/download/opencode-skills.zip, extraia e copie a pasta skills/ inteira para a pasta de skills do agente (ex.: ~/.claude/skills, ~/.copilot/skills, ~/.agents/skills). Não sobrescreva skills existentes sem me avisar.
+O padrão instala em ~/.config/opencode/skills (OpenCode). Para outro agente, use -Agent (PowerShell) ou --agent (bash) com opencode, claude, copilot, codex ou agents. Se preferir, baixe o zip https://github.com/lanzinbr/opencode-skills/releases/latest/download/opencode-skills.zip, extraia e copie o CONTEÚDO de skills/ (as 506 subpastas, não a pasta skills em si) para dentro da pasta de skills do agente (ex.: ~/.claude/skills, ~/.copilot/skills, ~/.agents/skills). Não sobrescreva skills existentes sem me avisar.
 ```
 
 ## Instalação manual (sem rodar script)
 
 1. Baixe o zip: <https://github.com/lanzinbr/opencode-skills/releases/latest/download/opencode-skills.zip>
-2. Extraia. Dentro dele está a pasta `skills/` com as 506 pastas de skills (mais `README.md`, `LICENSE` e `CREDITS.md`).
-3. Crie a pasta de destino do seu agente (veja a tabela acima) e copie o conteúdo de `skills/` para dentro dela.
+2. Extraia. Dentro dele está a pasta `skills/` com as 506 pastas de skills (mais `README.md`, `LICENSE`, `CREDITS.md` e `LICENSES/`).
+3. Crie a pasta de destino do seu agente (veja a tabela acima) e copie o conteúdo de `skills/` (as 506 subpastas, não a pasta `skills` em si) para dentro dela.
+
+O resultado correto é `<destino>/<nome-da-skill>/SKILL.md`. Se ficar `<destino>/skills/<nome-da-skill>/SKILL.md`, você copiou a pasta `skills` em vez do conteúdo dela; mova as subpastas um nível acima.
 
 Windows (PowerShell):
 
@@ -139,14 +141,16 @@ opencode-skills/
 ├── install.ps1              # instalador Windows (PowerShell 5.1+)
 ├── install.sh               # instalador Linux/macOS/WSL/Git Bash (sh)
 ├── README.md
-├── CREDITS.md               # origem, créditos e licenças individuais
-├── LICENSE                  # MIT do empacotamento
+├── CREDITS.md               # origem, créditos, licenças individuais e escopo
+├── LICENSE                  # MIT do empacotamento (texto padrão)
+├── LICENSES/
+│   └── awesome-copilot-MIT.txt   # MIT do github/awesome-copilot (upstream)
 ├── SHA256SUMS               # hash do zip da release
 ├── .gitattributes
 └── .gitignore
 ```
 
-O zip da release contém `skills/`, `README.md`, `LICENSE` e `CREDITS.md`.
+O zip da release contém `skills/`, `README.md`, `LICENSE`, `CREDITS.md` e `LICENSES/awesome-copilot-MIT.txt`.
 
 ## Como funciona a descoberta
 
@@ -161,7 +165,7 @@ description: O que a skill faz e quando usar.
 Instruções em Markdown...
 ```
 
-O agente usa `name` e `description` para decidir quando carregar a skill e só lê o corpo do `SKILL.md` na hora de usar. Os arquivos e scripts de apoio (`scripts/`, `references/`, `assets/` etc.) ficam dentro da pasta da skill e são referenciados pelo próprio `SKILL.md`; subpastas com outro `SKILL.md` (como as de `qdrant-*`) fazem parte da skill principal e não são carregadas como skills separadas. A pasta `skills/` original não tem subpasta `skills` extra; as 506 pastas ficam todas no primeiro nível.
+O agente usa `name` e `description` para decidir quando carregar a skill e só lê o corpo do `SKILL.md` na hora de usar. Os arquivos e scripts de apoio (`scripts/`, `references/`, `assets/` etc.) ficam dentro da pasta da skill e são referenciados pelo próprio `SKILL.md`; subpastas com outro `SKILL.md` (como as de `qdrant-*`) fazem parte da skill principal e não são carregadas como skills separadas. A pasta `skills/` deste repositório não inclui a subpasta `skills/` extra que existe na origem; as 506 pastas ficam todas no primeiro nível.
 
 Formas de chamar: o OpenCode carrega automaticamente pelo `description`; no Claude Code e no Copilot CLI dá para invocar com `/nome-da-skill`; no Codex use `/skills` ou `$nome-da-skill`.
 
@@ -170,13 +174,13 @@ Formas de chamar: o OpenCode carrega automaticamente pelo `description`; no Clau
 - **Atualizar:** rode o instalador de novo. Sem `Force`, ele só acrescenta skills novas; com `Force`, todas as 506 são regravadas com a versão da última release.
 - **Conferir o que veio:** o resumo do instalador mostra o total e quantas foram instaladas, atualizadas ou ignoradas.
 - **Remover uma skill:** apague a pasta dela no destino (ex.: `~/.config/opencode/skills/nome-da-skill`). As 506 pastas estão listadas em `skills/` neste repositório.
-- **Remover tudo:** apague a pasta de destino inteira, se você não tiver skills próprias nela. No Claude Code e no Copilot CLI também existe o comando `/skills` para inspecionar e remover skills carregadas.
+- **Remover tudo:** apague a pasta de destino inteira, se você não tiver skills próprias nela. Comandos `/skills` variam por agente: no Claude Code, `/skills` lista e alterna a visibilidade das skills (não apaga arquivos); no GitHub Copilot CLI, `/skills` gerencia as skills, incluindo `/skills remove`. Na dúvida, remover é apagar a pasta da skill no destino.
 
 ## Licença e créditos
 
-- O empacotamento deste repositório (README, instaladores, organização do catálogo) é MIT, veja [LICENSE](LICENSE).
+- O empacotamento deste repositório (README, instaladores, `CREDITS.md` e organização do catálogo) é licenciado em MIT, veja [LICENSE](LICENSE). O escopo está detalhado em [CREDITS.md](CREDITS.md).
 - Cada skill em `skills/` mantém a licença que já vem na própria pasta (arquivos `LICENSE`, `LICENSE.txt` ou `NOTICE`). Essas licenças prevalecem sobre a MIT do empacotamento.
-- A maior parte das skills vem do [github/awesome-copilot](https://github.com/github/awesome-copilot), licença MIT. Detalhes de origem, data da consulta e as 19 skills locais estão em [CREDITS.md](CREDITS.md).
+- A maior parte das skills vem do [github/awesome-copilot](https://github.com/github/awesome-copilot), sob licença MIT (Copyright GitHub, Inc.), com o texto completo em [LICENSES/awesome-copilot-MIT.txt](LICENSES/awesome-copilot-MIT.txt). Detalhes de origem, data da consulta e as 19 skills locais estão em [CREDITS.md](CREDITS.md).
 
 ## Segurança
 

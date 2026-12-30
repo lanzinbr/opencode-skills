@@ -5,7 +5,7 @@ Este repositório empacota 506 skills no formato Agent Skills (`skills/<nome>/SK
 ## github/awesome-copilot
 
 - Repositório: <https://github.com/github/awesome-copilot>
-- Licença: MIT (Copyright GitHub, Inc.)
+- Licença: MIT (Copyright GitHub, Inc.), texto completo preservado em [`LICENSES/awesome-copilot-MIT.txt`](LICENSES/awesome-copilot-MIT.txt)
 - Consulta: 30/12/2026, commit `ea868734db309b254d2aad21a2e6bc04b71f2304` (branch `main`)
 - **487 das 506 skills** têm o mesmo nome de pasta que a pasta `skills/` do awesome-copilot nessa data.
 - O nome em comum não garante conteúdo idêntico byte a byte: a cópia local pode ter sido editada, resumida ou adaptada em relação ao upstream. Para a versão oficial atual de cada skill, consulte o repositório upstream.
@@ -57,9 +57,11 @@ Estas skills trazem arquivos `LICENSE`, `LICENSE.txt` ou `NOTICE` próprios dent
 
 Quando a licença da pasta divergir da MIT, a licença da pasta prevalece para aquela skill.
 
-## Licença do empacotamento
+## Licença do empacotamento e escopo
 
-O `README.md`, os instaladores (`install.ps1`, `install.sh`) e a organização deste catálogo são licenciados em MIT (Copyright (c) 2026 opencode-skills contributors), veja `LICENSE`.
+O `LICENSE` da raiz traz o texto MIT padrão (Copyright (c) 2026 opencode-skills contributors) e cobre apenas o empacotamento deste repositório: `README.md`, instaladores (`install.ps1`, `install.sh`), `CREDITS.md` e a organização do catálogo.
+
+Cada skill em `skills/` mantém a licença que já vem na própria pasta (arquivos `LICENSE`, `LICENSE.txt` ou `NOTICE`, listados acima) e essas licenças prevalecem sobre a MIT do empacotamento para as respectivas skills. As skills originadas do github/awesome-copilot estão sob a licença MIT do upstream, reproduzida em `LICENSES/awesome-copilot-MIT.txt`; a nota de escopo que antes ficava no topo do `LICENSE` foi movida para esta seção para o GitHub detectar o `LICENSE` raiz como MIT.
 
 ## Nota sobre o fixture `.env`
 
